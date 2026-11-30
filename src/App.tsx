@@ -27,7 +27,18 @@ const SUBTITULOS: Record<string, string> = {
   log: 'Histórico de comunicação com as APIs dos bancos',
 };
 
+/**
+ * Link vindo de outro módulo (erp-financ: menu "Rotinas Bancárias"): #sso=<token de 5 min>.
+ * O token vira uma sessão normal e o hash sai da barra de endereço na hora.
+ */
+function lerLink() {
+  const sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
+  if (sso) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  return { sso };
+}
+
 export default function App() {
+  const [link] = useState(lerLink);
   // Tema
   const [tema, setTema] = useState<ThemeMode>(() => getInitialTheme());
   useEffect(() => { applyTheme(tema); }, [tema]);
@@ -44,6 +55,7 @@ export default function App() {
   const [empresa, setEmpresa] = useState<Empresa | null>(sessaoSalva.empresa);
   /** Motivo mostrado na tela de login quando a sessão expira ou é revogada */
   const [avisoLogin, setAvisoLogin] = useState<string | null>(null);
+  const [entrandoPorLink, setEntrandoPorLink] = useState(!!link.sso);
 
   // Estado geral
   const [abaAtiva, setAbaAtiva] = useState('painel');
@@ -77,6 +89,31 @@ export default function App() {
       setAvisoLogin(mensagem);
     });
   }, [sair]);
+
+  // Entrada pelo link de outro módulo: troca o token curto por uma sessão (fica só nesta aba)
+  useEffect(() => {
+    if (!link.sso) return;
+    api.definirToken(link.sso);
+    api.renovarSessao()
+      .then((r) => {
+        api.definirToken(r.token);
+        limparConfigListas();
+        salvarSessao(r.usuario, r.empresa, r.token, false);
+        setUsuario(r.usuario);
+        setEmpresa(r.empresa);
+      })
+      .catch((e) => {
+        // Link vencido ou usuário sem acesso: segue a sessão salva, se houver
+        api.definirToken(sessaoSalva.token);
+        setAvisoLogin(e.message);
+      })
+      .finally(() => setEntrandoPorLink(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (entrandoPorLink) {
+    return <div className="h-screen flex items-center justify-center text-sm text-stone-500 bg-stone-100/70 dark:bg-stone-950">Entrando…</div>;
+  }
 
   if (!usuario || !empresa) {
     return (

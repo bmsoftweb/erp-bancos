@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { pool, checkDbHealth, CONFIG_FALTANDO, MENSAGEM_CONFIG_FALTANDO } from './db.js';
 import { criarRotas } from './rotas/bancos.js';
-import { criarToken, exigirSessao } from './auth.js';
+import { criarToken, exigirSessao, exigirUsuario } from './auth.js';
 
 /** Aceita bcrypt e os formatos legados que ainda aparecem em bases antigas */
 function senhaConfere(informada: string, gravada: string): boolean {
@@ -118,6 +118,22 @@ export function createApp() {
   // Daqui para baixo tudo exige sessão ou chave de API: só o login acima é público
   // =========================================================================
   app.use('/api', exigirSessao);
+
+  // Entrada pelo link de outro módulo (erp-financ: menu "Rotinas Bancárias"): troca o token curto (5 min) por uma sessão normal
+  app.post('/api/sessao/renovar', exigirUsuario, async (req: Request, res: Response) => {
+    try {
+      const u = req.usuario!;
+      const [empresas] = await pool.query<any[]>(`SELECT ${COLUNAS_EMPRESA} FROM sys_empresas WHERE id = ? LIMIT 1`, [u.empresaId]);
+      res.json({
+        success: true,
+        token: criarToken(u.id, u.empresaId),
+        usuario: { id: u.id, nome: u.nome, email: u.email, empresa_id: u.empresaId },
+        empresa: empresas[0],
+      });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
 
   app.get('/api/db/status', async (_req, res) => {
     res.json(await checkDbHealth());
