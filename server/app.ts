@@ -178,7 +178,7 @@ export function createApp() {
       res.json({ contagens, pendencias, ocorrencias, erros, certificados });
     } catch (err: any) {
       const semTabela = err?.code === 'ER_NO_SUCH_TABLE';
-      res.status(semTabela ? 503 : 500).json({ error: semTabela ? 'Faltam as tabelas do BMBancos: rode o extras/bmbancos_schema.sql no banco.' : err.message });
+      res.status(semTabela ? 503 : 500).json({ error: semTabela ? 'Faltam as tabelas do BM-Bancos: rode o extras/bmbancos_schema.sql no banco.' : err.message });
     }
   });
 

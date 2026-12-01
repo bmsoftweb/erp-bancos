@@ -26,12 +26,12 @@ async function iniciar() {
   agendarMovimentoApi();
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BMBancos rodando em http://0.0.0.0:${PORT}`);
+    console.log(`BM-Bancos rodando em http://0.0.0.0:${PORT}`);
     console.log(`MySQL: ${process.env.MYSQL_HOST || 'localhost'} / ${process.env.MYSQL_DATABASE || 'bmerp'}`);
   });
 }
 
 iniciar().catch((err) => {
-  console.error('Falha ao iniciar o BMBancos:', err);
+  console.error('Falha ao iniciar o BM-Bancos:', err);
   process.exit(1);
 });

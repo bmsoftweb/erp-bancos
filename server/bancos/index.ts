@@ -10,6 +10,6 @@ export const BANCOS: Record<string, ModuloBanco> = {
 
 export function moduloDoBanco(codigo: string): ModuloBanco {
   const m = BANCOS[codigo];
-  if (!m) throw new Error(`O banco ${codigo} ainda não está implementado no BMBancos (disponíveis: ${Object.keys(BANCOS).join(', ')}).`);
+  if (!m) throw new Error(`O banco ${codigo} ainda não está implementado no BM-Bancos (disponíveis: ${Object.keys(BANCOS).join(', ')}).`);
   return m;
 }

@@ -58,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         style={{ height: 'var(--altura-topo)' }}
       >
         <div className="min-w-0">
-          <div className="text-sm font-bold text-stone-800 dark:text-stone-100">BMBancos</div>
+          <div className="text-sm font-bold text-stone-800 dark:text-stone-100">BM-Bancos</div>
           <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{razaoSocial}</div>
         </div>
         <button

@@ -559,7 +559,7 @@ const valorOuNulo = (v: number | undefined) => (v == null || !Number.isFinite(Nu
 
 /**
  * Grava a ocorrência e aplica no boleto. Devolve 'nova', 'repetida' (já
- * registrada antes) ou 'sem_boleto' (nosso número que não está no BMBancos).
+ * registrada antes) ou 'sem_boleto' (nosso número que não está no BM-Bancos).
  */
 export async function registrarOcorrencia(
   ex: Executor, conta: Conta, o: Ocorrencia, origem: 'arquivo' | 'api' | 'webhook', retornoId: number | null,

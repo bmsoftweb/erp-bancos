@@ -9,7 +9,7 @@
 import crypto from 'crypto';
 import type { ClienteApi, Conta, Credenciais, RespostaHttp } from '../boleto/tipos.js';
 
-/** Cobrança PIX imediata como o BMBancos devolve aos módulos */
+/** Cobrança PIX imediata como o BM-Bancos devolve aos módulos */
 export interface CobrancaPix {
   txid: string;
   /** ATIVA (esperando), CONCLUIDA (paga), REMOVIDA_PELO_USUARIO_RECEBEDOR ou REMOVIDA_PELO_PSP (vencida) */

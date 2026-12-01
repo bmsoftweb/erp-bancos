@@ -107,7 +107,7 @@ export const ChavesView: React.FC = () => {
       <Confirmacao
         aberto={!!revogando}
         titulo={`Revogar a chave do módulo ${revogando?.nome}?`}
-        mensagem="O módulo deixa de acessar o BMBancos na hora. Para voltar, crie uma chave nova e configure no módulo."
+        mensagem="O módulo deixa de acessar o BM-Bancos na hora. Para voltar, crie uma chave nova e configure no módulo."
         rotuloConfirmar="Revogar"
         onConfirmar={() => {
           const c = revogando!;

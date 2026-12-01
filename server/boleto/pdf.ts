@@ -398,7 +398,7 @@ async function carne(doc: PDFKit.PDFDocument, d: Impresso, vaga: number) {
 }
 
 export async function gerarPdf(itens: ItemPdf[]): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false, info: { Title: 'Boleto', Producer: 'BMBancos' } });
+  const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false, info: { Title: 'Boleto', Producer: 'BM-Bancos' } });
   const partes: Buffer[] = [];
   doc.on('data', (p) => partes.push(p));
   const fim = new Promise<Buffer>((ok) => doc.on('end', () => ok(Buffer.concat(partes))));

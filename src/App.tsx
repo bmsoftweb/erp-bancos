@@ -23,7 +23,7 @@ const SUBTITULOS: Record<string, string> = {
   ocorrencias: 'Tudo o que o banco informou: entradas, liquidações, baixas e rejeições',
   extratos: 'Extratos OFX e conciliação dos lançamentos',
   contas: 'Convênios, padrões do boleto e credenciais das APIs dos bancos',
-  chaves: 'Acesso dos módulos do ERP ao BMBancos',
+  chaves: 'Acesso dos módulos do ERP ao BM-Bancos',
   log: 'Histórico de comunicação com as APIs dos bancos',
 };
 
@@ -156,7 +156,7 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         <Header
-          titulo={item?.rotulo || 'BMBancos'}
+          titulo={item?.rotulo || 'BM-Bancos'}
           subtitulo={SUBTITULOS[abaAtiva]}
           empresa={empresa}
           statusBanco={statusBanco}

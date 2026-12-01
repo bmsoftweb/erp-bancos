@@ -1,5 +1,5 @@
 /**
- * Autenticação do BMBancos. Dois jeitos de entrar, no mesmo header
+ * Autenticação do BM-Bancos. Dois jeitos de entrar, no mesmo header
  * `Authorization: Bearer ...`:
  *
  * - Tela: o login (usuário do ERP em sys_usuarios) devolve um token assinado
@@ -162,6 +162,6 @@ export async function exigirSessao(req: Request, res: Response, next: NextFuncti
 
 /** Rotas de administração: só usuário na tela, nunca chave de API */
 export function exigirUsuario(req: Request, res: Response, next: NextFunction) {
-  if (!req.usuario?.id) return res.status(403).json({ success: false, error: 'Disponível só para usuários na tela do BMBancos, não para chave de API.' });
+  if (!req.usuario?.id) return res.status(403).json({ success: false, error: 'Disponível só para usuários na tela do BM-Bancos, não para chave de API.' });
   next();
 }

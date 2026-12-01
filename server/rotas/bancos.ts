@@ -1,5 +1,5 @@
 /**
- * Rotas /api do BMBancos. As mesmas servem a tela (token do login) e os
+ * Rotas /api do BM-Bancos. As mesmas servem a tela (token do login) e os
  * módulos do ERP (chave de API): a empresa sai sempre da credencial, nunca do
  * corpo. Cadastro de contas, credenciais e chaves só para usuário da tela.
  */
@@ -37,7 +37,7 @@ export function rota(handler: (req: Request, res: Response) => Promise<any>) {
     } catch (err: any) {
       if (res.headersSent) return;
       if (err?.code === 'ER_NO_SUCH_TABLE') {
-        res.status(400).json({ success: false, error: 'Faltam tabelas do BMBancos: rode o extras/bmbancos_schema.sql no banco.' });
+        res.status(400).json({ success: false, error: 'Faltam tabelas do BM-Bancos: rode o extras/bmbancos_schema.sql no banco.' });
         return;
       }
       res.status(err instanceof Conflito ? 409 : 400).json({ success: false, error: err?.message || String(err) });
@@ -172,7 +172,7 @@ function valoresConta(c: any) {
   }
   if ('descricao' in v && !v.descricao) throw new Error('Informe a descrição da conta.');
   if ('banco_codigo' in v && !BANCOS[String(v.banco_codigo)] && !PSPS[String(v.banco_codigo)]) {
-    throw new Error(`O banco ${v.banco_codigo || '(vazio)'} ainda não está implementado no BMBancos.`);
+    throw new Error(`O banco ${v.banco_codigo || '(vazio)'} ainda não está implementado no BM-Bancos.`);
   }
   if ('canal' in v && !['remessa', 'api'].includes(String(v.canal))) throw new Error('Canal deve ser remessa ou api.');
   if ('layout_cnab' in v && v.layout_cnab && !['240', '400'].includes(String(v.layout_cnab))) throw new Error('Layout CNAB deve ser 240 ou 400.');
@@ -189,7 +189,7 @@ async function avisosConta(empresaId: number, id: number) {
   const pix = String(conta.config.chavePix || '').trim();
   // Conta só de PIX (sem convênio) não leva os avisos de boleto
   const avisos = modulo && (conta.convenio || !pix) ? modulo.validarConta(conta) : [];
-  if (pix && !PSPS[conta.bancoCodigo]) avisos.push('Este banco ainda não cobra PIX no BMBancos: a chave PIX fica sem uso.');
+  if (pix && !PSPS[conta.bancoCodigo]) avisos.push('Este banco ainda não cobra PIX no BM-Bancos: a chave PIX fica sem uso.');
   return avisos;
 }
 

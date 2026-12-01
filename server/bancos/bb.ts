@@ -510,10 +510,16 @@ export const bb: ModuloBanco = {
     },
 
     async consultar(cli, conta, b) {
-      const r = await chamar(cli, conta, 'GET', `/boletos/${idApi(conta, b)}`, 'consultar', undefined, { numeroConvenio: digitos(conta.convenio) });
+      const id = `/boletos/${idApi(conta, b)}`;
+      const numeroConvenio = digitos(conta.convenio);
+      const r = await chamar(cli, conta, 'GET', id, 'consultar', undefined, { numeroConvenio });
       if (naoEncontrado(r)) return { registrado: false };
       if (!ok(r)) throw falha(r, 'consulta do boleto');
       const c = r.corpo || {};
+      // A consulta não traz o PIX do boleto híbrido: ele vem de GET /boletos/{id}/pix, com chaves
+      // planas "qrCode.emv" (tpPIXConsultar do ACBr). Se falhar, o boleto fica registrado sem QR.
+      const rp = b.pixHibrido ? await chamar(cli, conta, 'GET', `${id}/pix`, 'consultar-pix', undefined, { numeroConvenio }).catch(() => undefined) : undefined;
+      const p = rp && ok(rp) && rp.corpo && typeof rp.corpo === 'object' ? rp.corpo : {};
       return {
         registrado: true,
         resultado: {
@@ -521,6 +527,7 @@ export const bb: ModuloBanco = {
           nossoNumeroDv: b.nossoNumeroDv,
           codigoBarras: digitos(c.textoCodigoBarrasTituloCobranca) || undefined,
           linhaDigitavel: digitos(c.codigoLinhaDigitavel) || undefined,
+          pixEmv: p['qrCode.emv'] || p.qrCode?.emv || undefined,
         },
       };
     },

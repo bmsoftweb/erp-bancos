@@ -1,5 +1,5 @@
 -- =====================================================================
--- Apaga as tabelas de boleto/CNAB/conciliação do ERP que o BMBancos
+-- Apaga as tabelas de boleto/CNAB/conciliação do ERP que o BM-Bancos
 -- substitui (ban_boletos, ban_remessas, ban_retornos, ban_extrato_lancamentos).
 -- Estavam vazias e nenhum projeto em D:\projetos as usava em 08/11/2026.
 --

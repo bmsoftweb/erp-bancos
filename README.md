@@ -1,4 +1,4 @@
-# BMBancos
+# BM-Bancos
 
 Concentrador das rotinas bancárias do ERP BMsoft, na mesma pilha do BMNFe e do BMNFs:
 React 19 + Vite + Tailwind 4 no front, Express + MySQL no back, tudo em TypeScript.

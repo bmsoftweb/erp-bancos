@@ -1,5 +1,5 @@
 -- =====================================================================
--- BMBancos — concentrador de rotinas bancárias (PROPOSTA)
+-- BM-Bancos — concentrador de rotinas bancárias (PROPOSTA)
 --
 -- Boleto (emissão, registro por remessa CNAB ou por API), retorno (arquivo,
 -- API ou webhook do banco) e conciliação por OFX. Os módulos do ERP falam
@@ -14,7 +14,7 @@
 -- do ERP (razão social, CNPJ e endereço já estão lá). Login pelos usuários
 -- do ERP (sys_usuarios), sem tabela de empresas própria.
 --
--- Reversão (apaga tudo do BMBancos):
+-- Reversão (apaga tudo do BM-Bancos):
 --   DROP TABLE ban_log, ban_chaves_api, ban_ocorrencias, ban_extrato_lancamentos,
 --              ban_extratos, ban_retornos, ban_instrucoes, ban_boletos,
 --              ban_remessas, ban_credenciais, ban_contas;

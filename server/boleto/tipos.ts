@@ -1,5 +1,5 @@
 /**
- * Contrato entre o núcleo do BMBancos e os módulos de cada banco
+ * Contrato entre o núcleo do BM-Bancos e os módulos de cada banco
  * (server/bancos/<codigo>.ts). O núcleo cuida de banco de dados, numeração,
  * código de barras FEBRABAN, PDF e rotas; o módulo só sabe o que é do banco:
  * nosso número, campo livre, layout CNAB e a API.

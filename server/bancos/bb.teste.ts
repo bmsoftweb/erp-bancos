@@ -135,7 +135,7 @@ comparar('header de lote', hL, VALIDO.headerLote, [[12, 13], [192, 199]]);
 // 60: tipo de documento (o teste do ACBr configurou Escritural; o padrão é Tradicional = 1)
 // 118 e 127-141: juros (aqui taxa mensal; no exemplo, valor por dia); 196-220: o exemplo não tinha seu número
 comparar('segmento P', pE, VALIDO.P, [[60, 60], [118, 118], [127, 141], [196, 220]]);
-comparar('segmento Q', qE, VALIDO.Q, [[154, 209]]); // sacador/avalista: o exemplo tem, o Boleto do BMBancos não
+comparar('segmento Q', qE, VALIDO.Q, [[154, 209]]); // sacador/avalista: o exemplo tem, o Boleto do BM-Bancos não
 comparar('segmento R', rE, VALIDO.R, []);
 
 assert.throws(() => bb.cnab240.remessa(contaExemplo, 2, [{ comando: 'alterar_valor', boleto: baixa, dados: { valor: 10 } }], new Date()), /use a API/);
@@ -291,6 +291,19 @@ const achado = await bb.api.consultar(clienteFalso([{ status: 200, corpo: { codi
 assert.equal(achado.registrado, true);
 assert.equal(achado.resultado?.codigoBarras, '00199165600000150000000002354187000000000117');
 ok('consultar: 404 e 400 "não encontrado" = { registrado: false }; 200 devolve os códigos');
+
+const detalhe = { status: 200, corpo: { codigoLinhaDigitavel: '00190000090235418700300000001172916560000015000', textoCodigoBarrasTituloCobranca: '00199165600000150000000002354187000000000117' } };
+const fPix = clienteFalso([detalhe, { status: 200, corpo: { id: '00023541870000000001', 'qrCode.url': 'u', 'qrCode.txId': 't', 'qrCode.emv': '000201PIXHIBRIDO' } }]);
+assert.equal((await bb.api.consultar(fPix.cli, contaApi, boletoApi)).resultado?.pixEmv, '000201PIXHIBRIDO');
+assert.equal(fPix.pedidos[1].url, 'https://api.hm.bb.com.br/cobrancas/v2/boletos/00023541870000000001/pix?gw-dev-app-key=CHAVE&numeroConvenio=2354187');
+const fPixErro = clienteFalso([detalhe, { status: 500, texto: '' }]);
+const semQr = await bb.api.consultar(fPixErro.cli, contaApi, boletoApi);
+assert.equal(semQr.registrado, true);
+assert.equal(semQr.resultado?.pixEmv, undefined);
+const fSemPix = clienteFalso([detalhe]);
+await bb.api.consultar(fSemPix.cli, contaApi, { ...boletoApi, pixHibrido: false });
+assert.equal(fSemPix.pedidos.length, 1);
+ok('consultar boleto híbrido: GET /boletos/{id}/pix traz o "qrCode.emv"; falha no PIX não desfaz o registro; sem PIX não chama');
 
 const fInst = clienteFalso([{ status: 200 }, { status: 200 }]);
 await bb.api.instruir(fInst.cli, contaApi, boletoApi, 'baixar');
