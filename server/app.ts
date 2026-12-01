@@ -62,23 +62,25 @@ export function createApp() {
         return res.status(400).json({ success: false, error: 'Informe o CNPJ da empresa e o usuário.' });
       }
 
-      const [empresas] = await pool.query<any[]>(`SELECT ${COLUNAS_EMPRESA} FROM sys_empresas WHERE cnpj = ? LIMIT 1`, [cnpjLimpo]);
+      // O mesmo CNPJ pode estar em mais de uma empresa (ex.: a demonstração com o CNPJ da casa):
+      // vale a empresa onde o usuário está cadastrado
+      const [empresas] = await pool.query<any[]>(`SELECT ${COLUNAS_EMPRESA} FROM sys_empresas WHERE cnpj = ? ORDER BY id`, [cnpjLimpo]);
       if (!empresas.length) {
         return res.status(401).json({ success: false, error: 'Nenhuma empresa cadastrada no ERP com este CNPJ.' });
       }
-      const empresa = empresas[0];
-      if (!empresa.ativo) return res.status(401).json({ success: false, error: 'Esta empresa está inativa.' });
 
       const [usuarios] = await pool.query<any[]>(
-        `SELECT id, login AS nome, login AS email, senha_hash FROM sys_usuarios
-          WHERE empresa_id = ? AND LOWER(TRIM(login)) = ? AND ativo = 1 LIMIT 1`,
-        [empresa.id, login],
+        `SELECT id, empresa_id, login AS nome, login AS email, senha_hash FROM sys_usuarios
+          WHERE empresa_id IN (?) AND LOWER(TRIM(login)) = ? AND ativo = 1 ORDER BY empresa_id LIMIT 1`,
+        [empresas.map((e) => e.id), login],
       );
       if (!usuarios.length) {
         return res.status(401).json({ success: false, error: `Usuário "${login}" não localizado nesta empresa.` });
       }
 
       const encontrado = usuarios[0];
+      const empresa = empresas.find((e) => e.id === encontrado.empresa_id);
+      if (!empresa.ativo) return res.status(401).json({ success: false, error: 'Esta empresa está inativa.' });
       const informada = String(senha || '');
       const semSenhaCadastrada = !String(encontrado.senha_hash || '').trim();
 

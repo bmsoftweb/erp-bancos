@@ -2,6 +2,11 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.6 — 2026-12-01
+
+- Login: quando o mesmo CNPJ está em mais de uma empresa (ex.: a demonstração com o CNPJ da BMsoft), entra na
+  empresa onde o usuário está cadastrado, em vez de cair sempre na primeira e dizer "usuário não localizado".
+
 ## 0.1.5 — 2026-11-30
 
 - Nome do app passa a ser "BM-Bancos" (título, login, menu lateral, PDF do boleto e mensagens). Identificadores
