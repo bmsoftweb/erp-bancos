@@ -41,6 +41,11 @@ export interface ConfigConta {
   jurosMensalPercentual?: number;
   /** Dias corridos após o vencimento; 0 ou vazio = não protestar */
   diasProtesto?: number;
+  /**
+   * Protestar automático: ligado manda "1" (dias corridos) + diasProtesto no segmento P 221-223 e os dias na API;
+   * desligado manda "3" (não protestar). Vazio (cadastro anterior ao campo) = ligado se houver diasProtesto.
+   */
+  protestoAutomatico?: boolean;
   /** Baixa automática N dias após o vencimento; vazio = padrão do banco */
   diasBaixa?: number;
   /** Texto impresso no campo de instruções (até 4 linhas, separadas por \n) */

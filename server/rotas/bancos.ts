@@ -59,7 +59,7 @@ const paginada = (def: {
   filtros?: (req: Request) => [string, unknown[]][];
 }) =>
   rota(async (req, res) => {
-    const porPagina = [10, 25, 50, 100, 500].includes(Number(req.query.porPagina)) ? Number(req.query.porPagina) : 25;
+    const porPagina = [10, 25, 50, 100, 500, 1000].includes(Number(req.query.porPagina)) ? Number(req.query.porPagina) : 25;
     const pagina = Math.max(1, Math.floor(Number(req.query.pagina) || 1));
     const ordem = def.ordenaveis[String(req.query.ordem)] || def.ordenaveis[def.ordemPadrao];
     const direcao = req.query.direcao === 'asc' ? 'ASC' : req.query.direcao === 'desc' ? 'DESC' : def.direcaoPadrao.toUpperCase();
@@ -190,6 +190,16 @@ async function avisosConta(empresaId: number, id: number) {
   // Conta só de PIX (sem convênio) não leva os avisos de boleto
   const avisos = modulo && (conta.convenio || !pix) ? modulo.validarConta(conta) : [];
   if (pix && !PSPS[conta.bancoCodigo]) avisos.push('Este banco ainda não cobra PIX no BM-Bancos: a chave PIX fica sem uso.');
+  if (conta.config.protestoAutomatico && !(Number(conta.config.diasProtesto) > 0)) {
+    avisos.push('Protestar automático ligado sem os dias para protesto: os boletos saem sem protesto.');
+  }
+  // Homologação da API Cobrança do BB só aceita os dados de teste da documentação (Especificações e testes);
+  // convênio real lá volta 403 "O convênio do registro do boleto deve estar vinculado a esse cliente"
+  if (conta.bancoCodigo === '001' && conta.ambiente === 2 && conta.canal === 'api' && String(conta.convenio).replace(/\D/g, '') !== '3128557') {
+    avisos.push(
+      'Banco do Brasil em homologação: a API de testes só aceita o convênio 3128557 (carteira 17, variação 35) e pagadores com os CPFs/CNPJs fictícios da documentação. Com outro convênio o banco recusa o registro; para o convênio real, use o ambiente de produção.',
+    );
+  }
   return avisos;
 }
 
@@ -634,21 +644,29 @@ export function criarRotas(): Router {
   // =========================================================================
   // Preferências das grades (sys_usuarios.config_listas), do usuário da sessão
   // =========================================================================
-  r.get('/config-listas', exigirUsuario, rota(async (req, res) => {
-    let config: Record<string, unknown> = {};
+  // Preferências das listas: sys_usuarios.config_listas é dividido com os outros módulos; o BM-Bancos lê e grava só a chave dele
+  const CHAVE_LISTAS = 'bancos_listas';
+  const lerConfigUsuario = async (id: number): Promise<Record<string, any>> => {
     try {
-      const [linhas] = await pool.query<any[]>('SELECT config_listas FROM sys_usuarios WHERE id = ? LIMIT 1', [req.usuario!.id]);
-      config = JSON.parse(linhas[0]?.config_listas || '{}') || {};
+      const [linhas] = await pool.query<any[]>('SELECT config_listas FROM sys_usuarios WHERE id = ? LIMIT 1', [id]);
+      const obj = JSON.parse(linhas[0]?.config_listas || '{}');
+      return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
     } catch {
-      // Coluna ainda não criada ou JSON inválido: as grades abrem com o padrão
+      // Coluna ainda não criada ou JSON inválido: as listas abrem com o padrão
+      return {};
     }
-    res.json(config);
+  };
+
+  r.get('/config-listas', exigirUsuario, rota(async (req, res) => {
+    res.json((await lerConfigUsuario(req.usuario!.id))[CHAVE_LISTAS] || {});
   }));
 
   r.put('/config-listas', exigirUsuario, rota(async (req, res) => {
     const corpo = req.body;
     if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) throw new Error('Configuração inválida.');
-    const texto = JSON.stringify(corpo);
+    const obj = await lerConfigUsuario(req.usuario!.id);
+    obj[CHAVE_LISTAS] = corpo;
+    const texto = JSON.stringify(obj);
     if (texto.length > 60000) throw new Error('Configuração muito grande.');
     await pool.query('UPDATE sys_usuarios SET config_listas = ? WHERE id = ?', [texto, req.usuario!.id]);
     res.json({ success: true });

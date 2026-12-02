@@ -184,7 +184,7 @@ function montarBoleto(p: PedidoBoleto, conta: Conta, hoje: string) {
     juros,
     desconto,
     abatimento,
-    diasProtesto: p.diasProtesto ?? cfg.diasProtesto,
+    diasProtesto: p.diasProtesto ?? (cfg.protestoAutomatico === false ? 0 : cfg.diasProtesto),
     diasBaixa: p.diasBaixa ?? cfg.diasBaixa,
     mensagens,
     pixHibrido: p.pixHibrido ?? !!cfg.pixHibrido,

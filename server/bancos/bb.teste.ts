@@ -108,7 +108,7 @@ const campos: [string, string, number, number, string][] = [
   ['P entrada', pE, 142, 165, '1' + '09082017' + '000000000000230'], ['P entrada', pE, 181, 195, '000000000000110'],
   ['P entrada', pE, 196, 220, '100000'.padEnd(25)], ['P entrada', pE, 221, 227, '110' + '0' + '000'],
   ['R entrada', rE, 66, 89, '2' + '11082017' + '000000000000500'],
-  ['P baixa', pB, 9, 13, '00004'], ['P baixa', pB, 16, 17, '02'], ['P baixa', pB, 38, 57, '23541870000000002   '], ['P baixa', pB, 225, 227, '   '],
+  ['P baixa', pB, 9, 13, '00004'], ['P baixa', pB, 16, 17, '02'], ['P baixa', pB, 38, 57, '23541870000000002   '], ['P baixa', pB, 221, 223, '3' + '00'], ['P baixa', pB, 225, 227, '   '],
   ['Q baixa', qB, 9, 13, '00005'], ['Q baixa', qB, 16, 17, '02'],
   ['trailer lote', tL, 18, 23, '000007'], ['trailer arquivo', tA, 18, 29, '000001' + '000009'],
 ];

@@ -2,6 +2,20 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.7 — 2026-12-01
+
+- Stack e layout no padrão dos apps BMsoft (modelo: erp-compras): uma rota por tela (`app/<tela>/page.tsx`
+  com react-router), casca com menu lateral, cabeçalho e rodapé do sistema, listas no `ListaCrm` e formulários na
+  `TelaCheia`. Retornos e Ocorrências viram telas próprias. A configuração das listas fica em `usuarios.config_listas`
+  (chave `bancos_listas`). Login próprio (CNPJ + usuário + senha), token, `#sso` e chaves de API continuam iguais.
+- Boletos: ação "Clonar" (abre o Novo boleto com os dados do boleto, menos vencimento e nº do documento) e
+  "Imprimir".
+- Contas de cobrança: campo "Protestar automático" (sim/não). Desligado, a remessa sai sem protesto mesmo com
+  dias informados; ligado sem dias, o cadastro avisa.
+- Banco do Brasil em homologação: aviso ao salvar a conta com convênio diferente do de testes (3128557), que o BB
+  recusa com 403, e botão "Dados de homologação" que preenche o convênio de testes na conta e o pagador fictício
+  da documentação no Novo boleto.
+
 ## 0.1.6 — 2026-12-01
 
 - Login: quando o mesmo CNPJ está em mais de uma empresa (ex.: a demonstração com o CNPJ da BMsoft), entra na
