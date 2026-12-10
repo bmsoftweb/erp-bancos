@@ -18,8 +18,12 @@ import Log from './app/log/page';
 /**
  * Link vindo de outro módulo (erp-financ: menu "Rotinas Bancárias"): #sso=<token de 5 min>.
  * O hash sai da barra de endereço na hora; o token vira uma sessão normal (só nesta aba).
+ * Do BM-Master (/api/entrar): #sso=<token>&tela=<rota do menu> (card de tela do organograma).
  */
-let sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
+const hashLink = new URLSearchParams(window.location.hash.slice(1));
+let sso = hashLink.get('sso');
+const TELAS = ['painel', 'boletos', 'remessas', 'retornos', 'ocorrencias', 'extratos', 'contas', 'chaves', 'log'];
+const telaPedida = TELAS.includes(hashLink.get('tela') ?? '') ? `/${hashLink.get('tela')}` : '/painel';
 if (sso) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
 /** Uma rota por tela; o login fica fora da casca (sem menu) */
@@ -41,14 +45,16 @@ export const App: React.FC = () => {
         api.definirToken(r.token);
         limparConfigListas();
         salvarSessao(r.usuario, r.empresa, r.token, false);
-        navigate('/painel', { replace: true });
+        navigate(telaPedida, { replace: true });
       })
       .catch((e) => {
         // Link vencido ou usuário sem acesso: segue a sessão salva, se houver
         api.definirToken(salva.token);
         if (!salva.token) navigate('/', { replace: true, state: { aviso: e.message } });
       })
-      .finally(() => setEntrando(false));
+      // Na mesma transição da troca de rota (o react-router 7 navega em startTransition): sem isto a tela sai do
+      // "Entrando…" ainda em "/" e o Login manda para o painel, perdendo a tela pedida
+      .finally(() => React.startTransition(() => setEntrando(false)));
   }, [navigate]);
 
   if (entrando) return <div className="h-screen flex items-center justify-center text-sm text-stone-500 bg-elegant-bg">Entrando…</div>;

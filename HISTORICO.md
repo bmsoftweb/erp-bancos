@@ -2,6 +2,11 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.10 — 2026-12-10
+
+- Entrada automática pelo BM-Master (`/api/entrar`, sigla BAN): entra sem login, no modo claro/escuro do Master, e abre na tela pedida (`#tela=`); em erro volta ao Master com o aviso.
+- Entrada por link: a tela pedida não se perde mais (caía no Painel).
+
 ## 0.1.9 — 2026-12-10
 
 - Entrada pelo link do erp-financ (menu "Rotinas Bancárias"): o token do `#sso` é usado uma vez só. Antes, a
