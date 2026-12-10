@@ -1,4 +1,5 @@
 import express from 'express';
+import http from 'node:http';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { createApp } from './server/app.js';
@@ -9,12 +10,14 @@ const PORT = Number(process.env.PORT) || 3000;
 
 async function iniciar() {
   const app = createApp();
+  const servidor = http.createServer(app);
 
   // =========================================================================
-  // VITE / SPA
+  // VITE / SPA (HMR na mesma porta do app: nada de porta extra disputada com os outros projetos)
   // =========================================================================
   if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
+    const hmr = process.env.DISABLE_HMR === 'true' ? false : { server: servidor };
+    const vite = await createViteServer({ server: { middlewareMode: true, hmr }, appType: 'spa' });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
@@ -25,7 +28,7 @@ async function iniciar() {
   // Retorno pela API das contas do canal api, a cada 30 min (só aqui: na Vercel não há processo vivo)
   agendarMovimentoApi();
 
-  app.listen(PORT, '0.0.0.0', () => {
+  servidor.listen(PORT, '0.0.0.0', () => {
     console.log(`BM-Bancos rodando em http://0.0.0.0:${PORT}`);
     console.log(`MySQL: ${process.env.MYSQL_HOST || 'localhost'} / ${process.env.MYSQL_DATABASE || 'bmerp'}`);
   });

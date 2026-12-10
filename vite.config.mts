@@ -14,8 +14,5 @@ export default defineConfig({
   // Versão do package.json, mostrada no rodapé das telas
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: { outDir: 'dist' },
-  server: {
-    // Porta de HMR própria, para conviver com os demais projetos rodando juntos
-    hmr: process.env.DISABLE_HMR === 'true' ? false : { port: 24682 },
-  },
+  // HMR: na mesma porta do app (server.ts)
 });

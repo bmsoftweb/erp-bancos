@@ -2,6 +2,12 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.8 — 2026-12-10
+
+- Banco do ERP por login (server/banco.ts, igual nos módulos): o login acha o banco do usuário no bmsoft.login_banco, ele vai na sessão assinada e a requisição inteira consulta esse banco; sem exceção, o banco padrão.
+- Chave de API acha o banco dela; certificados e tokens dos bancos guardados em cache por banco.
+- Desenvolvimento: HMR do Vite na mesma porta do app.
+
 ## 0.1.7 — 2026-12-01
 
 - Stack e layout no padrão dos apps BMsoft (modelo: erp-compras): uma rota por tela (`app/<tela>/page.tsx`

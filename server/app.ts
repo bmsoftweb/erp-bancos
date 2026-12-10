@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { pool, checkDbHealth, CONFIG_FALTANDO, MENSAGEM_CONFIG_FALTANDO } from './db.js';
 import { criarRotas } from './rotas/bancos.js';
 import { criarToken, exigirSessao, exigirUsuario } from './auth.js';
+import { bancoDeQuemEntra } from './banco.js';
 
 /** Aceita bcrypt e os formatos legados que ainda aparecem em bases antigas */
 function senhaConfere(informada: string, gravada: string): boolean {
@@ -52,7 +53,7 @@ export function createApp() {
   // =========================================================================
   // Autenticação: CNPJ da empresa + usuário + senha (usuários do ERP)
   // =========================================================================
-  app.post('/api/login', async (req: Request, res: Response) => {
+  app.post('/api/login', bancoDeQuemEntra(pool), async (req: Request, res: Response) => {
     try {
       const { cnpj, usuario, senha } = req.body || {};
       const login = String(usuario || '').trim().toLowerCase();

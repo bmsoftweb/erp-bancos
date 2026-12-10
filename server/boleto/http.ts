@@ -4,6 +4,7 @@
  */
 import https from 'https';
 import { pool } from '../db.js';
+import { bancoAtual } from '../banco.js';
 import { dataHoraMysql } from './datas.js';
 import { ClienteApi, Credenciais, RespostaHttp } from './tipos.js';
 
@@ -19,7 +20,7 @@ export class FalhaComunicacao extends Error {}
 const tokens = new Map<string, { token: string; ate: number }>();
 
 export function esquecerTokens(contaId: number) {
-  for (const k of tokens.keys()) if (k.startsWith(`${contaId}|`)) tokens.delete(k);
+  for (const k of tokens.keys()) if (k.startsWith(`${bancoAtual()}:${contaId}|`)) tokens.delete(k);
 }
 
 /** Mascara tokens, segredos e certificados antes de gravar no log */
@@ -126,7 +127,7 @@ export function criarClienteApi(o: OpcoesCliente): ClienteApi {
     credenciais: o.credenciais,
 
     async oauth({ url, escopo, autenticacao, extras, json, semGrantNoCorpo, semSegredo, cabecalhos }) {
-      const k = `${o.contaId}|${url}|${escopo || ''}`;
+      const k = `${bancoAtual()}:${o.contaId}|${url}|${escopo || ''}`;
       const guardado = tokens.get(k);
       if (guardado && guardado.ate > Date.now()) return guardado.token;
 

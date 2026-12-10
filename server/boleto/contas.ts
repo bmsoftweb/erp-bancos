@@ -3,6 +3,7 @@
  * da API dela (credenciais decifradas e certificado aberto).
  */
 import { pool } from '../db.js';
+import { bancoAtual } from '../banco.js';
 import { moduloDoBanco } from '../bancos/index.js';
 import { PSPS, Psp } from '../bancos/pix.js';
 import { carregarPem, carregarPfx, CertificadoCarregado } from './certificado.js';
@@ -86,10 +87,10 @@ export async function contaPix(empresaId: number, contaId?: number): Promise<{ c
 }
 
 /** Certificado aberto em PEM por conta; refeito quando a linha muda */
-const certificados = new Map<number, { versao: string; cert: string; chave: string }>();
+const certificados = new Map<string, { versao: string; cert: string; chave: string }>();
 
 export function esquecerCertificadoConta(contaId: number) {
-  certificados.delete(contaId);
+  certificados.delete(`${bancoAtual()}:${contaId}`);
 }
 
 export async function clienteDaConta(conta: Conta, referencia?: string | null): Promise<ClienteApi> {
@@ -97,12 +98,12 @@ export async function clienteDaConta(conta: Conta, referencia?: string | null): 
   const c = linhas[0];
   if (!c?.client_id) throw new Error('A conta não tem credenciais da API: cadastre em Contas › Credenciais da API.');
 
-  let pem = certificados.get(conta.id);
+  let pem = certificados.get(`${bancoAtual()}:${conta.id}`);
   const versao = String(c.atualizado_em || '');
   if (c.certificado && (!pem || pem.versao !== versao)) {
     const aberto = abrirCertificado(Buffer.from(c.certificado), c.certificado_senha);
     pem = { versao, cert: [aberto.certificadoPem, ...aberto.cadeiaPem].join('\n'), chave: aberto.chavePrivadaPem };
-    certificados.set(conta.id, pem);
+    certificados.set(`${bancoAtual()}:${conta.id}`, pem);
   }
 
   return criarClienteApi({

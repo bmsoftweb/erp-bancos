@@ -13,6 +13,7 @@
  */
 import crypto from 'crypto';
 import { NextFunction, Request, Response } from 'express';
+import { acharBanco, bancoAtual, comBanco, lerRef, refBanco } from './banco.js';
 import { pool } from './db.js';
 import { dataHoraMysql } from './boleto/datas.js';
 
@@ -52,16 +53,16 @@ function assinarTexto(conteudo: string): string {
   return crypto.createHmac('sha256', segredo()).update(conteudo).digest('base64url');
 }
 
-/** O token leva o usuário, a empresa e a validade, assinados */
+/** O token leva o usuário (com o banco dele, se não for o padrão), a empresa e a validade, assinados */
 export function criarToken(usuarioId: number, empresaId: number, agoraMs = Date.now()): string {
   const corpo = Buffer.from(
-    JSON.stringify({ uid: usuarioId, emp: empresaId, exp: agoraMs + VALIDADE_MS }),
+    JSON.stringify({ uid: refBanco(usuarioId), emp: empresaId, exp: agoraMs + VALIDADE_MS }),
   ).toString('base64url');
   return `${corpo}.${assinarTexto(corpo)}`;
 }
 
 /** Devolve o conteúdo do token, ou null se for inválido, adulterado ou vencido */
-export function lerToken(token: string, agoraMs = Date.now()): { uid: number; emp: number } | null {
+export function lerToken(token: string, agoraMs = Date.now()): { uid: number; emp: number; banco?: string } | null {
   const [corpo, assinatura] = String(token || '').split('.');
   if (!corpo || !assinatura) return null;
 
@@ -74,7 +75,9 @@ export function lerToken(token: string, agoraMs = Date.now()): { uid: number; em
     const dados = JSON.parse(Buffer.from(corpo, 'base64url').toString('utf8'));
     // Empresa 0 existe no ERP (a de demonstração/testes): vale qualquer id inteiro, inclusive 0
     if (!dados?.uid || !Number.isInteger(dados?.emp) || dados.emp < 0 || Number(dados.exp) < agoraMs) return null;
-    return { uid: Number(dados.uid), emp: Number(dados.emp) };
+    const { id, banco } = lerRef(dados.uid);
+    if (!Number.isInteger(id)) return null;
+    return { uid: id, emp: Number(dados.emp), ...(banco && { banco }) };
   } catch {
     return null;
   }
@@ -95,7 +98,7 @@ async function comCache(chave: string, carregar: () => Promise<UsuarioSessao | n
 }
 
 const carregarUsuario = (id: number) =>
-  comCache(`u${id}`, async () => {
+  comCache(`u${bancoAtual()}:${id}`, async () => {
     const [linhas] = await pool.query<any[]>(
       `SELECT u.id, u.empresa_id, u.login
          FROM sys_usuarios u JOIN sys_empresas e ON e.id = u.empresa_id
@@ -108,9 +111,18 @@ const carregarUsuario = (id: number) =>
 
 export const hashChave = (chave: string) => crypto.createHash('sha256').update(chave).digest('hex');
 
-const carregarChave = (chave: string) => {
+/** Banco de cada chave já achada (o hash não muda de banco) */
+const bancoDaChave = new Map<string, string>();
+
+async function carregarChave(chave: string) {
   const hash = hashChave(chave);
-  return comCache(`k${hash}`, async () => {
+  let banco = bancoDaChave.get(hash);
+  if (!banco) {
+    banco = await acharBanco(pool, 'SELECT 1 FROM ban_chaves_api WHERE chave_hash = ?', [hash]);
+    if (!banco) return { modulo: null };
+    bancoDaChave.set(hash, banco);
+  }
+  const modulo = await comBanco(banco, () => comCache(`k${hash}`, async () => {
     const [linhas] = await pool.query<any[]>(
       `SELECT k.id, k.empresa_id, k.nome FROM ban_chaves_api k JOIN sys_empresas e ON e.id = k.empresa_id
         WHERE k.chave_hash = ? AND k.ativo = 1 AND e.ativo = 1 LIMIT 1`,
@@ -121,8 +133,9 @@ const carregarChave = (chave: string) => {
     // Último uso: no máximo uma gravação por chave a cada 30 s (o cache)
     pool.query('UPDATE ban_chaves_api SET ultimo_uso = ? WHERE id = ?', [dataHoraMysql(), l.id]).catch(() => {});
     return { id: 0, empresaId: Number(l.empresa_id), nome: `API: ${l.nome}`, email: '', chaveId: Number(l.id) };
-  });
-};
+  }));
+  return { modulo, banco };
+}
 
 /** Revogar uma chave vale na hora, sem esperar o cache */
 export const esquecerChaves = () => {
@@ -136,10 +149,10 @@ export async function exigirSessao(req: Request, res: Response, next: NextFuncti
     const credencial = bruto.startsWith('Bearer ') ? bruto.slice(7).trim() : '';
 
     if (credencial.startsWith(PREFIXO_CHAVE)) {
-      const modulo = await carregarChave(credencial);
+      const { modulo, banco } = await carregarChave(credencial);
       if (!modulo) return res.status(401).json({ success: false, error: 'Chave de API inválida ou revogada.' });
       req.usuario = modulo;
-      return next();
+      return comBanco(banco, next);
     }
 
     const dados = lerToken(credencial);
@@ -147,14 +160,14 @@ export async function exigirSessao(req: Request, res: Response, next: NextFuncti
       return res.status(401).json({ success: false, error: 'Sessão expirada ou inválida. Entre novamente.' });
     }
 
-    const usuario = await carregarUsuario(dados.uid);
+    const usuario = await comBanco(dados.banco, () => carregarUsuario(dados.uid));
     // O usuário mudou de empresa ou foi desativado (ele ou a empresa)
     if (!usuario || usuario.empresaId !== dados.emp) {
       return res.status(401).json({ success: false, error: 'Acesso não está mais ativo. Entre novamente.' });
     }
 
     req.usuario = usuario;
-    next();
+    comBanco(dados.banco, next);
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }
