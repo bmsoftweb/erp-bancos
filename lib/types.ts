@@ -296,4 +296,6 @@ export interface Painel {
   }[];
   erros: { operacao: string; codigo_status: string; motivo: string; criado_em: string }[];
   certificados: { descricao: string; certificado_validade: string }[];
+  /** Opções do menu liberadas pelo perfil (BM-Master); null = todas */
+  opcoes?: string[] | null;
 }

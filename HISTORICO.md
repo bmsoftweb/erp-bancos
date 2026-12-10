@@ -2,6 +2,10 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.11 — 2026-12-10
+
+- Menu pelo perfil do BM-Master (perfis por grupo): o operador só vê as opções que o perfil libera (server/perfilOpcoes.ts).
+
 ## 0.1.10 — 2026-12-10
 
 - Entrada automática pelo BM-Master (`/api/entrar`, sigla BAN): entra sem login, no modo claro/escuro do Master, e abre na tela pedida (`#tela=`); em erro volta ao Master com o aviso.

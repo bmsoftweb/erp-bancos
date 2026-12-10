@@ -6,6 +6,7 @@ import { pool, checkDbHealth, CONFIG_FALTANDO, MENSAGEM_CONFIG_FALTANDO } from '
 import { criarRotas } from './rotas/bancos.js';
 import { criarToken, exigirSessao, exigirUsuario } from './auth.js';
 import { bancoDeQuemEntra } from './banco.js';
+import { opcoesDoPerfil } from './perfilOpcoes.js';
 
 /** Aceita bcrypt e os formatos legados que ainda aparecem em bases antigas */
 function senhaConfere(informada: string, gravada: string): boolean {
@@ -231,7 +232,8 @@ export function createApp() {
           WHERE c.empresa_id = ? AND c.ativo = 1 AND k.certificado_validade IS NOT NULL ORDER BY k.certificado_validade`,
         [empresaId],
       );
-      res.json({ contagens, pendencias, ocorrencias, erros, certificados });
+      // opcoes: opções do menu liberadas pelo perfil do Master (null = todas)
+      res.json({ contagens, pendencias, ocorrencias, erros, certificados, opcoes: await opcoesDoPerfil(req.usuario!.id) });
     } catch (err: any) {
       const semTabela = err?.code === 'ER_NO_SUCH_TABLE';
       res.status(semTabela ? 503 : 500).json({ error: semTabela ? 'Faltam as tabelas do BM-Bancos: rode o extras/bmbancos_schema.sql no banco.' : err.message });

@@ -83,13 +83,18 @@ export const LayoutApp: React.FC = () => {
     '/extratos': Number(p?.lancamentos_pendentes ?? 0),
   };
   const tela = TELAS[pathname] ?? { titulo: '', subtitulo: '' };
+  // Opção que o perfil (BM-Master) não libera: vai para a primeira liberada, ou avisa que não há nenhuma
+  const opcoes = painel?.opcoes ?? null;
+  const bloqueada = !!opcoes && !opcoes.includes(pathname) && pathname in TELAS;
+  const primeira = Object.keys(TELAS).find((k) => opcoes?.includes(k));
+  if (bloqueada && primeira) return <Navigate to={primeira} replace />;
   const empresa = sessao.empresa.nome_fantasia || sessao.empresa.razao_social;
 
   return (
     <AppCtx.Provider value={{ painel, statusBanco, recarregarPainel }}>
       <RefreshCtx.Provider value={{ registrar }}>
         <div className="min-h-screen bg-elegant-bg font-sans text-elegant-text">
-          <Sidebar userName={sessao.usuario.nome} cargo={sessao.usuario.cargo || sessao.usuario.email} contagens={contagens} />
+          <Sidebar userName={sessao.usuario.nome} cargo={sessao.usuario.cargo || sessao.usuario.email} contagens={contagens} opcoes={opcoes} />
           <div className="lg:ml-[var(--larg-menu)] h-screen flex flex-col min-w-0 overflow-hidden">
             <TelaHeader
               titulo={tela.titulo}
@@ -101,7 +106,11 @@ export const LayoutApp: React.FC = () => {
               }}
             />
             <div className="flex-1 min-h-0 flex flex-col">
-              <Outlet />
+              {bloqueada ? (
+                <p className="p-6 text-sm text-stone-500">Nenhuma opção deste módulo liberada para o seu perfil.</p>
+              ) : (
+                <Outlet />
+              )}
             </div>
             <RodapeSistema base={statusBanco?.database} empresa={empresa} usuario={sessao.usuario.nome} />
           </div>

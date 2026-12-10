@@ -41,9 +41,11 @@ interface SidebarProps {
   cargo?: string;
   /** Pendências por rota, mostradas no item do menu */
   contagens: Record<string, number>;
+  /** Opções liberadas pelo perfil (BM-Master); null = todas */
+  opcoes?: string[] | null;
 }
 
-export default function Sidebar({ userName, cargo, contagens }: SidebarProps) {
+export default function Sidebar({ userName, cargo, contagens, opcoes }: SidebarProps) {
   const [mobileAberto, setMobileAberto] = useState(false);
   // Desktop: recolhido (só os ícones), lembrado neste navegador
   const [recolhido, setRecolhido] = useState(() => {
@@ -101,7 +103,9 @@ export default function Sidebar({ userName, cargo, contagens }: SidebarProps) {
 
       {/* Navegação */}
       <div className="flex-1 overflow-y-auto py-4">
-        {GRUPOS.map((g, i) => (
+        {GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((it) => !opcoes || opcoes.includes(it.href)) }))
+          .filter((g) => g.itens.length)
+          .map((g, i) => (
           <div key={g.titulo} className={i ? 'pt-3' : ''}>
             {rec ? (
               i ? <div className="mx-4 mb-2 border-t border-stone-200 dark:border-stone-800" /> : null
