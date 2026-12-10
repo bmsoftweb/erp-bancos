@@ -19,7 +19,7 @@ import Log from './app/log/page';
  * Link vindo de outro módulo (erp-financ: menu "Rotinas Bancárias"): #sso=<token de 5 min>.
  * O hash sai da barra de endereço na hora; o token vira uma sessão normal (só nesta aba).
  */
-const sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
+let sso = new URLSearchParams(window.location.hash.slice(1)).get('sso');
 if (sso) window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
 /** Uma rota por tela; o login fica fora da casca (sem menu) */
@@ -29,8 +29,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!sso) return;
+    // Usa o link uma vez só: o navigate muda a cada troca de rota e, sem isto, o efeito refazia a entrada
+    // e voltava ao painel a cada opção do menu (enquanto o token de 5 min valesse)
+    const token = sso;
+    sso = null;
     const salva = lerSessao();
-    api.definirToken(sso);
+    api.definirToken(token);
     api
       .renovarSessao()
       .then((r) => {

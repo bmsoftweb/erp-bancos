@@ -2,6 +2,12 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.9 — 2026-12-10
+
+- Entrada pelo link do erp-financ (menu "Rotinas Bancárias"): o token do `#sso` é usado uma vez só. Antes, a
+  entrada era refeita a cada troca de tela e cada opção do menu abria e voltava ao Painel (enquanto o token de
+  5 minutos valesse).
+
 ## 0.1.8 — 2026-12-10
 
 - Banco do ERP por login (server/banco.ts, igual nos módulos): o login acha o banco do usuário no bmsoft.login_banco, ele vai na sessão assinada e a requisição inteira consulta esse banco; sem exceção, o banco padrão.
