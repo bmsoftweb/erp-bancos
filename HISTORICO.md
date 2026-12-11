@@ -2,6 +2,10 @@
 
 Mais recente primeiro. PATCH a cada envio ao GitHub; MAJOR/MINOR só quando pedido.
 
+## 0.1.12 — 2026-12-10
+
+- Login: "Manter Conectado" (sessão de 30 dias, até Sair), o último usuário já preenchido e a senha lembrada cifrada pelo servidor (o campo mostra só pontinhos; senha trocada pede de novo). Campos que o navegador reconhece para salvar a senha.
+
 ## 0.1.11 — 2026-12-10
 
 - Menu pelo perfil do BM-Master (perfis por grupo): o operador só vê as opções que o perfil libera (server/perfilOpcoes.ts).

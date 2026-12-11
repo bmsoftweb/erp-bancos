@@ -134,8 +134,8 @@ const grade = <T>(rota: string) => (c: ConsultaGrade, filtros?: Filtros) => pedi
 // Sessão e painel
 // ---------------------------------------------------------------------------
 
-export const entrar = (cnpj: string, usuario: string, senha: string) =>
-  post<{ success: boolean; token: string; usuario: Usuario; empresa: Empresa }>('/login', { cnpj, usuario, senha });
+export const entrar = (cnpj: string, usuario: string, senha: string, manter: boolean, lembrete?: string) =>
+  post<{ success: boolean; token: string; lembrete: string; usuario: Usuario; empresa: Empresa }>('/login', { cnpj, usuario, senha, manter, lembrete });
 
 /** Troca o token curto do link de outro módulo (#sso=) por uma sessão normal */
 export const renovarSessao = () =>

@@ -6,7 +6,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { Toggle } from '@/components/Toggle';
 import { Confirmacao } from '@/components/ui';
 import { AvisoErro } from '@/components/AvisoErro';
-import { lerLembrete, lerSessao, limparLembrete, limparSessao, salvarLembrete, salvarSessao } from '@/lib/session';
+import { escolherManter, esquecerLogin, guardarLembrete, guardarLogin, lembreteDe, lerSessao, limparSessao, manterConectado, salvarSessao, ultimoLogin } from '@/lib/session';
 import { limparConfigListas } from '@/lib/config-listas-cliente';
 import { formatarCnpj } from '@/lib/formatters';
 
@@ -16,6 +16,8 @@ const INPUT_CLASS_LG =
 const ROTULO = 'block text-[10px] font-bold uppercase tracking-widest ml-1 mb-1.5 text-stone-400 dark:text-stone-500';
 const ICONE_CAMPO = 'absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-500 pointer-events-none';
 const selecionar = (e: React.FocusEvent<HTMLInputElement>) => e.target.select();
+/** O que o campo Senha mostra enquanto vale a senha lembrada (só pontinhos; a senha real não está no navegador) */
+const SENHA_LEMBRADA = '********';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -23,21 +25,32 @@ export default function Login() {
   const avisoInicial = (useLocation().state as { aviso?: string } | null)?.aviso;
   const { theme, toggleTheme } = useTheme();
   const [jaEntrou] = useState(() => !!lerSessao().token);
-  // Um lembrete salvo pré-preenche CNPJ e usuário e já deixa a opção marcada
-  const [lembrete] = useState(() => lerLembrete());
-  const [cnpj, setCnpj] = useState(() => (lembrete ? formatarCnpj(lembrete.cnpj) : ''));
-  const [usuario, setUsuario] = useState(() => lembrete?.usuario || '');
-  const [senha, setSenha] = useState('');
+  // Último login que entrou neste navegador pré-preenche CNPJ e usuário
+  const [ultimo] = useState(() => ultimoLogin());
+  const [cnpj, setCnpj] = useState(() => (ultimo ? formatarCnpj(ultimo.cnpj) : ''));
+  const [usuario, setUsuario] = useState(() => ultimo?.usuario || '');
+  // Senha lembrada (cifrada pelo servidor): o campo vem preenchido e o login manda o lembrete no lugar da senha
+  const [lembrete, setLembrete] = useState(() => (ultimo ? lembreteDe(ultimo.cnpj, ultimo.usuario) : ''));
+  const [senha, setSenha] = useState(() => (lembrete ? SENHA_LEMBRADA : ''));
   const [mostrarSenha, setMostrarSenha] = useState(false);
-  const [lembrar, setLembrar] = useState(() => !!lembrete);
+  const [manter, setManter] = useState(manterConectado);
   /** Há CNPJ/usuário guardados neste navegador */
-  const [temDados, setTemDados] = useState(() => !!lembrete);
+  const [temDados, setTemDados] = useState(() => !!ultimo);
   const [limpando, setLimpando] = useState(false);
   const [erro, setErro] = useState<string | null>(avisoInicial || null);
   const [enviando, setEnviando] = useState(false);
 
-  // O foco abre no primeiro campo ainda vazio
-  const [foco] = useState(() => (!cnpj ? 'cnpj' : !usuario ? 'usuario' : 'senha'));
+  // O foco abre no primeiro campo ainda vazio (com a senha lembrada, no botão Entrar)
+  const [foco] = useState(() => (!cnpj ? 'cnpj' : !usuario ? 'usuario' : !lembrete ? 'senha' : 'entrar'));
+
+  // Outro CNPJ/usuário: a senha lembrada é só a dele
+  const trocouLogin = (c: string, u: string) => {
+    const l = lembreteDe(c, u);
+    if (l || lembrete) {
+      setLembrete(l);
+      setSenha(l ? SENHA_LEMBRADA : '');
+    }
+  };
 
   const submeter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,18 +59,28 @@ export default function Login() {
 
     try {
       const cnpjLimpo = cnpj.replace(/\D/g, '');
-      const resposta = await entrar(cnpjLimpo, usuario, senha);
+      const resposta = await entrar(cnpjLimpo, usuario.trim(), senha, manter, lembrete || undefined);
 
-      if (lembrar) salvarLembrete({ cnpj: cnpjLimpo, usuario });
-      else limparLembrete();
-      setTemDados(lembrar);
+      escolherManter(manter);
+      guardarLogin({ cnpj: cnpjLimpo, usuario: usuario.trim() });
+      guardarLembrete(cnpjLimpo, usuario, resposta.lembrete);
+      setTemDados(true);
+      // Oferece ao navegador guardar o usuário e a senha (o login não recarrega a página, e sem isto o Chrome às vezes não pergunta)
+      const Cred = (window as unknown as { PasswordCredential?: new (d: { id: string; password: string; name?: string }) => Credential }).PasswordCredential;
+      if (Cred && !lembrete) await navigator.credentials.store(new Cred({ id: usuario.trim(), password: senha, name: resposta.usuario.nome })).catch(() => undefined);
 
       definirToken(resposta.token);
       limparConfigListas();
-      salvarSessao(resposta.usuario, resposta.empresa, resposta.token, lembrar);
+      salvarSessao(resposta.usuario, resposta.empresa, resposta.token, manter);
       navigate('/painel', { replace: true });
     } catch (err: any) {
       setErro(err.message || 'Não foi possível validar o acesso. Tente novamente.');
+      // Senha lembrada recusada (trocada ou não vale mais): esquece e pede a digitada
+      if (lembrete) {
+        guardarLembrete(cnpj, usuario, null);
+        setLembrete('');
+        setSenha('');
+      }
     } finally {
       setEnviando(false);
     }
@@ -150,7 +173,9 @@ export default function Login() {
                   placeholder="00.000.000/0000-00"
                   value={cnpj}
                   onChange={(e) => {
-                    setCnpj(formatarCnpj(e.target.value.replace(/\D/g, '').slice(0, 14)) || e.target.value);
+                    const novo = formatarCnpj(e.target.value.replace(/\D/g, '').slice(0, 14)) || e.target.value;
+                    setCnpj(novo);
+                    trocouLogin(novo, usuario);
                     setErro(null);
                   }}
                   className={`${INPUT_CLASS_LG} w-full pl-11`}
@@ -164,6 +189,7 @@ export default function Login() {
                 <User className={ICONE_CAMPO} />
                 <input
                   id="login-usuario"
+                  name="username"
                   required
                   autoFocus={foco === 'usuario'}
                   onFocus={selecionar}
@@ -171,6 +197,7 @@ export default function Login() {
                   value={usuario}
                   onChange={(e) => {
                     setUsuario(e.target.value);
+                    trocouLogin(cnpj, e.target.value);
                     setErro(null);
                   }}
                   className={`${INPUT_CLASS_LG} w-full pl-11`}
@@ -184,6 +211,7 @@ export default function Login() {
                 <Lock className={ICONE_CAMPO} />
                 <input
                   id="login-senha"
+                  name="password"
                   type={mostrarSenha ? 'text' : 'password'}
                   required
                   autoFocus={foco === 'senha'}
@@ -192,7 +220,11 @@ export default function Login() {
                   placeholder="••••••••"
                   value={senha}
                   onChange={(e) => {
-                    setSenha(e.target.value);
+                    // Digitou: vale a senha digitada, não a lembrada
+                    if (lembrete) {
+                      setLembrete('');
+                      setSenha(e.target.value.replace(SENHA_LEMBRADA, ''));
+                    } else setSenha(e.target.value);
                     setErro(null);
                   }}
                   className={`${INPUT_CLASS_LG} w-full pl-11 pr-10`}
@@ -200,6 +232,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setMostrarSenha(!mostrarSenha)}
+                  disabled={Boolean(lembrete)}
                   className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-stone-400 hover:text-stone-600 dark:hover:text-stone-200 cursor-pointer"
                   tabIndex={-1}
                   title={mostrarSenha ? 'Esconder a senha' : 'Mostrar a senha'}
@@ -211,18 +244,18 @@ export default function Login() {
 
             <div className="flex items-center justify-between gap-3 py-1">
               <Toggle
-                id="login-lembrar"
-                checked={lembrar}
-                onChange={setLembrar}
+                id="login-manter"
+                checked={manter}
+                onChange={setManter}
                 size="sm"
-                label={<span className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Lembrar neste dispositivo</span>}
-                title="Mantém a sessão ativa ao fechar o navegador e já traz o CNPJ e o usuário preenchidos no próximo acesso."
+                label={<span className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">Manter Conectado</span>}
+                title="Continua conectado ao fechar e reabrir o navegador, por até 30 dias ou até clicar em Sair. Não use em computador de outras pessoas."
               />
               {temDados && (
                 <button
                   type="button"
                   onClick={() => setLimpando(true)}
-                  title="Apaga o CNPJ, o usuário e a sessão guardados neste navegador"
+                  title="Apaga o CNPJ, o usuário, a senha lembrada e a sessão guardados neste navegador"
                   className="text-xs font-bold text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400 cursor-pointer shrink-0"
                 >
                   Limpar
@@ -234,6 +267,7 @@ export default function Login() {
               id="btn-login-submit"
               type="submit"
               disabled={enviando}
+              autoFocus={foco === 'entrar'}
               className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-200 dark:shadow-none transition-all flex items-center justify-center gap-2 mt-2 group disabled:opacity-70 cursor-pointer"
             >
               {enviando ? (
@@ -257,15 +291,16 @@ export default function Login() {
       <Confirmacao
         aberto={limpando}
         titulo="Limpar os dados deste dispositivo?"
-        mensagem="Apaga o CNPJ, o usuário e a sessão guardados neste navegador. Você precisará digitar tudo de novo no próximo acesso."
+        mensagem="Apaga o CNPJ, o usuário, a senha lembrada e a sessão guardados neste navegador. Você precisará digitar tudo de novo no próximo acesso."
         rotuloConfirmar="Limpar"
         onConfirmar={() => {
-          limparLembrete();
+          esquecerLogin();
           limparSessao();
           setCnpj('');
           setUsuario('');
           setSenha('');
-          setLembrar(false);
+          setLembrete('');
+          setManter(false);
           setTemDados(false);
           setLimpando(false);
         }}
